@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#123b37">
+  <title></title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <main class="app-shell">
+    <header class="topbar">
+      <div class="brand"><span class="brand-mark" aria-hidden="true">◆</span><span>刷题</span></div>
+      <div class="top-actions">
+        <button id="random-toggle" class="text-button" type="button" aria-pressed="false">随机顺序：关</button>
+        <button id="wrong-book-button" class="text-button" type="button">错题本 <span id="wrong-count">0</span></button>
+        <button id="reset-button" class="text-button danger-button" type="button">重新开始</button>
+      </div>
+    </header>
+
+    <section class="stats" aria-label="学习进度">
+      <div><span>题目总数</span><strong id="total-count">0</strong></div>
+      <div><span>当前题号</span><strong id="current-count">0 / 0</strong></div>
+      <div><span>已答题数</span><strong id="answered-count">0</strong></div>
+      <div><span>正确数</span><strong id="correct-count">0</strong></div>
+      <div><span>正确率</span><strong id="accuracy-count">0%</strong></div>
+    </section>
+
+    <section class="question-panel" aria-live="polite">
+      <div class="panel-meta"><span id="mode-label">顺序练习</span><span id="source-page"></span></div>
+      <h1 id="question-text">正在载入题库…</h1>
+      <p id="question-note" class="question-note" hidden></p>
+      <div id="options" class="options" aria-label="选项"></div>
+      <div id="feedback" class="feedback" role="status" aria-live="assertive"></div>
+    </section>
+
+    <nav class="navigation" aria-label="题目导航">
+      <button id="previous-button" class="secondary-button" type="button">← 上一题</button>
+      <button id="retry-button" class="secondary-button" type="button" hidden>重新作答</button>
+      <button id="remove-wrong-button" class="secondary-button" type="button" hidden>从错题本移除</button>
+      <button id="next-button" class="primary-button" type="button">下一题 →</button>
+      <button id="submit-multi-button" hidden>
+        提交答案
+      </button>
+    </nav>
+    <p class="keyboard-hint">键盘快捷键：1–4 或 A–D 选择选项</p>
+  </main>
+
+  <dialog id="reset-dialog">
+    <form method="dialog">
+      <h2>重新开始？</h2>
+      <p>这会清除本机保存的答题进度和错题本，无法恢复。</p>
+      <div class="dialog-actions">
+        <button value="cancel" class="secondary-button">取消</button>
+        <button id="confirm-reset" value="confirm" class="danger-button">确认清空</button>
+      </div>
+    </form>
+  </dialog>
+
+  <script src="/word题库转换器/output/1_express框架.js"></script>
+  <script src="quiz-core.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

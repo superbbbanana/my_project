@@ -1,0 +1,267 @@
+(function () {
+  'use strict';
+
+  const QUESTIONS = Array.isArray(window.QUESTIONS) ? window.QUESTIONS : [];
+  const STORAGE_KEY = 'networkSecurityQuiz.progress.v1';
+  const $ = (id) => document.getElementById(id);
+  const el = {
+    total: $('total-count'), current: $('current-count'), answered: $('answered-count'), correct: $('correct-count'), accuracy: $('accuracy-count'),submitMulti: $('submit-multi-button'),
+    wrongCount: $('wrong-count'), question: $('question-text'), questionNote: $('question-note'), options: $('options'), feedback: $('feedback'),
+    source: $('source-page'), mode: $('mode-label'), previous: $('previous-button'), next: $('next-button'), retry: $('retry-button'), removeWrong: $('remove-wrong-button'),
+    random: $('random-toggle'), wrongBook: $('wrong-book-button'), reset: $('reset-button'), dialog: $('reset-dialog'), confirmReset: $('confirm-reset'),
+  };
+
+  function defaultState() { return { ...QuizCore.createInitialProgress(), currentId: QUESTIONS[0]?.id ?? null, mode: 'all', random: false, order: QUESTIONS.map((q) => q.id) }; }
+  function loadState() {
+    try {
+      const saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
+      if (!saved || typeof saved !== 'object') return defaultState();
+      const validIds = new Set(QUESTIONS.map((q) => String(q.id)));
+      const order = Array.isArray(saved.order) && saved.order.length === QUESTIONS.length && saved.order.every((id) => validIds.has(String(id))) ? saved.order : QUESTIONS.map((q) => q.id);
+      return { ...defaultState(), ...saved, order, answers: saved.answers || {}, wrongIds: (saved.wrongIds || []).filter((id) => validIds.has(String(id))) };
+    } catch (_) { return defaultState(); }
+  }
+  let state = loadState();
+  //保存尚未提交的多选题答案
+  let multiSelections={};
+
+  function save() { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }
+  function shuffledIds() { return QUESTIONS.map((q) => q.id).sort(() => Math.random() - .5); }
+  function activeQuestions() {
+    if (state.mode === 'wrong') return QuizCore.buildReviewQueue(state, QUESTIONS);
+    const byId = new Map(QUESTIONS.map((q) => [String(q.id), q]));
+    return state.order.map((id) => byId.get(String(id))).filter(Boolean);
+  }
+  function currentQuestion() {
+    const list = activeQuestions();
+    return list.find((q) => String(q.id) === String(state.currentId)) || list[0] || null;
+  }
+  function setFeedback(record, question) {
+    el.feedback.className = 'feedback';
+    if (!record) { el.feedback.textContent = ''; return; }
+    if (record.status === 'review') { el.feedback.classList.add('review'); el.feedback.textContent = question.type === 'multi' ? '多选题待确认，暂不计分。' : '该题待校对，暂不计分。'; return; }
+    if (record.isCorrect) { el.feedback.classList.add('success'); el.feedback.textContent = '回答正确'; }
+    else { el.feedback.classList.add('error'); el.feedback.textContent = `回答错误，正确答案是 ${question.answer.join('、')}`; }
+  }
+  function render() {
+  const list = activeQuestions();
+  const question = currentQuestion();
+  const stats = QuizCore.calculateStats(state, QUESTIONS);
+
+  // 更新统计信息
+  el.total.textContent = QUESTIONS.length;
+  el.answered.textContent = stats.answered;
+  el.correct.textContent = stats.correct;
+  el.accuracy.textContent = `${stats.accuracy}%`;
+  el.wrongCount.textContent = state.wrongIds.length;
+
+  el.current.textContent = question
+    ? `${Math.max(1, list.findIndex(q => String(q.id) === String(question.id)) + 1)} / ${list.length}`
+    : `0 / ${list.length}`;
+
+  // 更新练习模式
+  el.mode.textContent = state.mode === 'wrong'
+    ? '错题本'
+    : (state.random ? '随机练习' : '顺序练习');
+
+  el.random.textContent = `随机顺序：${state.random ? '开' : '关'}`;
+  el.random.setAttribute('aria-pressed', String(state.random));
+
+  // 更新上一题、下一题按钮
+  const index = list.findIndex(q => String(q.id) === String(question?.id));
+
+  el.previous.disabled = !question || index <= 0;
+  el.next.disabled = !question || index >= list.length - 1;
+
+  // 没有题目时
+  if (!question) {
+    el.question.textContent = state.mode === 'wrong'
+      ? '错题本目前是空的'
+      : '题库未能载入';
+
+    el.questionNote.hidden = true;
+    el.source.textContent = '';
+    el.options.replaceChildren();
+    el.feedback.textContent = '';
+    el.retry.hidden = true;
+    el.removeWrong.hidden = true;
+    el.submitMulti.hidden = true;
+    return;
+  }
+
+  // 显示题目
+  el.question.textContent = question.question;
+
+  el.source.textContent = question.sourcePage
+    ? `PDF 第 ${question.sourcePage} 页`
+    : '';
+
+  el.questionNote.hidden = !question.needsReview;
+
+  el.questionNote.textContent = question.needsReview
+    ? '此题答案或文本待校对，暂不计分。'
+    : question.type === 'multi'
+      ? '此题为多选题，请选择所有正确答案后提交。'
+      : '';
+
+  const record = state.answers[question.id];
+  const isMulti = question.type === 'multi';
+
+  // 获取当前题目的临时选择
+  const selectedKeys = multiSelections[question.id] || [];
+
+  // 多选题显示提交按钮
+  el.submitMulti.hidden = !isMulti || Boolean(record);
+  el.submitMulti.disabled = selectedKeys.length === 0;
+
+  // 渲染选项
+  el.options.replaceChildren(
+    ...question.options.map(option => {
+      const button = document.createElement('button');
+
+      button.type = 'button';
+      button.className = 'option';
+      button.dataset.key = option.key;
+      button.disabled = Boolean(record);
+
+      // 获取已经提交的答案
+      const answeredKeys = record
+        ? (record.selectedKeys || (record.selectedKey ? [record.selectedKey] : []))
+        : [];
+
+      if (isMulti) {
+        // 多选题：显示临时选择
+        if (!record && selectedKeys.includes(option.key)) {
+          button.classList.add('selected');
+        }
+
+        // 提交后：显示用户选择的错误答案
+        if (record?.status === 'answered') {
+          if (answeredKeys.includes(option.key) && !question.answer.includes(option.key)) {
+            button.classList.add('incorrect');
+          }
+
+          // 显示所有正确答案
+          if (question.answer.includes(option.key)) {
+            button.classList.add('correct');
+          }
+        }
+      } else {
+        // 单选题和判断题
+        if (
+          record?.status === 'answered' &&
+          answeredKeys.includes(option.key) &&
+          !record.isCorrect
+        ) {
+          button.classList.add('incorrect');
+        }
+
+        if (
+          record?.status === 'answered' &&
+          (
+            (record.isCorrect && answeredKeys.includes(option.key)) ||
+            (!record.isCorrect && question.answer.includes(option.key))
+          )
+        ) {
+          button.classList.add('correct');
+        }
+      }
+
+      button.innerHTML = `
+        <span class="option-key">${option.key}</span>
+        <span class="option-text"></span>
+      `;
+
+      button.querySelector('.option-text').textContent = option.text;
+
+      // 根据题型决定点击行为
+      button.addEventListener('click', () => {
+        if (isMulti) {
+          toggleMultiOption(option.key);
+        } else {
+          choose(option.key);
+        }
+      });
+
+      return button;
+    })
+  );
+
+  // 更新答题反馈
+  setFeedback(record, question);
+
+  // 更新错题本操作按钮
+  const canRetry = state.mode === 'wrong' && record?.isCorrect === false;
+
+  el.retry.hidden = !canRetry;
+
+  el.removeWrong.hidden = !(
+    state.mode === 'wrong' &&
+    record?.isCorrect === true &&
+    state.wrongIds.some(id => String(id) === String(question.id))
+  );
+}
+function choose(selectedKeys) {
+  const question = currentQuestion();
+
+  if (!question || state.answers[question.id]) return;
+
+  state = {
+    ...state,
+    ...QuizCore.answerQuestion(state, question, selectedKeys)
+  };
+
+  // 清除已经提交的临时选择
+  delete multiSelections[question.id];
+
+  save();
+  render();
+
+  if (state.answers[question.id]?.status === 'answered') {
+    el.next.focus();
+  }
+}
+
+function toggleMultiOption(key) {
+  const question = currentQuestion();
+
+  if (!question || question.type !== 'multi') return;
+  if (state.answers[question.id]) return;
+
+  const selected = multiSelections[question.id] || [];
+
+  if (selected.includes(key)) {
+    // 已选中：取消选择
+    multiSelections[question.id] = selected.filter(
+      item => item !== key
+    );
+  } else {
+    // 未选中：添加选择
+    multiSelections[question.id] = [...selected, key];
+  }
+
+  render();
+}
+
+  function move(delta) { const list = activeQuestions(); const index = list.findIndex((q) => String(q.id) === String(state.currentId)); const target = list[index + delta]; if (target) { state.currentId = target.id; save(); render(); } }
+  el.previous.addEventListener('click', () => move(-1)); el.next.addEventListener('click', () => move(1));
+  el.random.addEventListener('click', () => { state.random = !state.random; state.order = state.random ? shuffledIds() : QUESTIONS.map((q) => q.id); state.currentId = state.order[0] ?? null; state.mode = 'all'; save(); render(); });
+  el.wrongBook.addEventListener('click', () => { state.mode = state.mode === 'wrong' ? 'all' : 'wrong'; state.currentId = activeQuestions()[0]?.id ?? null; save(); render(); });
+  el.retry.addEventListener('click', () => { const q = currentQuestion(); if (!q) return; state = { ...state, ...QuizCore.startRetry(state, q.id) }; save(); render(); });
+  el.removeWrong.addEventListener('click', () => { const q = currentQuestion(); if (!q) return; state = { ...state, ...QuizCore.removeFromWrongBook(state, q.id) }; state.currentId = activeQuestions()[0]?.id ?? null; save(); render(); });
+  el.reset.addEventListener('click', () => el.dialog.showModal()); el.dialog.addEventListener('close', () => { if (el.dialog.returnValue === 'confirm') { localStorage.removeItem(STORAGE_KEY); state = defaultState(); save(); render(); } });
+  document.addEventListener('keydown', (event) => { if (event.ctrlKey || event.metaKey || event.altKey || el.dialog.open) return; const key = event.key.toUpperCase(); const map = { '1':'A', '2':'B', '3':'C', '4':'D', A:'A', B:'B', C:'C', D:'D' }; if (map[key]) { event.preventDefault(); choose(map[key]); } });
+  el.submitMulti.addEventListener('click', () => {
+    const question = currentQuestion();
+  
+    if (!question || question.type !== 'multi') return;
+  
+    const selected = multiSelections[question.id] || [];
+  
+    if (selected.length === 0) return;
+  
+    choose(selected);
+  });
+  
+  render();
+})();
