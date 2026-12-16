@@ -1,4 +1,6 @@
-window.QUESTIONS = [
+window.QUESTION_BANKS = window.QUESTION_BANKS || {};
+
+window.QUESTION_BANKS['nodejs-basic'] = [
   {
     "id": 1,
     "type": "single",

@@ -18,21 +18,20 @@ from docx import Document
 
 ASSIGNMENT_RE = re.compile(r"^第\s*\d+\s*次作业[、，,：:]?.*$")
 QUESTION_RE = re.compile(
-    r"^\s*(\d+)\s*[.、．)]\s*"
-    r"(?:[（(]\s*(单选题|多选题|判断题|填空题)\s*[）)]\s*)?"
-    r"(.*)$"
+    r"^\s*(\d+)[.、．]\s*(?:[（(][^）)]*[）)]\s*)?(.*)$"
 )
+
 OPTION_RE = re.compile(r"^\s*([A-H])\s*[.、．)]\s*(.*?)\s*$", re.I)
 SCORE_RE = re.compile(r"^\d+(?:\.\d+)?\s*分$")
 
 #题型映射：中文题型->javascript使用的英文标志
-Type_MAPPING={
-    "单选题":"single",
-    "多选题":"multi",
-    "判断题":"judge",
-    "填空题":"fill"
+TYPE_MAPPING = {
+    "单选题": "single",
+    "多选题": "multi",
+    "判断题": "judge",
+    "填空题": "fill",
+    "简答题":"short"
 }
-
 
 def get_correct_answer(text, options):
     """Read the '正确答案' field and return option keys."""
@@ -58,123 +57,232 @@ def get_correct_answer(text, options):
     return []
 
 
+
 def parse_document(docx_path):
     doc = Document(docx_path)
     assignments = []
     current_question = None
     in_analysis = False
+    collecting_reference = False
 
     def flush_question():
         nonlocal current_question
+        nonlocal in_analysis, collecting_reference
+
         if current_question is not None:
+            current_question["referenceAnswer"] = "\n".join(
+                current_question.get("_reference_parts", [])
+            ).strip()
+
+            current_question.pop("_reference_parts", None)
+
             assignments[-1]["questions"].append(current_question)
             current_question = None
 
+        in_analysis = False
+        collecting_reference = False
+
     for paragraph in doc.paragraphs:
         text = paragraph.text.replace("\xa0", " ").strip()
+
         if not text:
             continue
 
+        # 识别作业标题
         if ASSIGNMENT_RE.match(text):
             flush_question()
-            assignments.append({"title": text, "questions": []})
-            in_analysis = False
+            assignments.append({
+                "title": text,
+                "questions": []
+            })
             continue
 
         if not assignments:
             continue
 
-        # Ignore score paragraphs such as 1分 or 2.2分.
+        # 忽略分数
         if SCORE_RE.fullmatch(text):
             continue
 
+        # 识别题目
         question_match = QUESTION_RE.match(text)
-        # A real question either has an explicit type marker, or is numbered
-        # with a dot followed by whitespace. This prevents 97.7分 being read as Q97.
+
         is_question = question_match and (
-            question_match.group(2) is not None
-            or re.match(r"^\d+\.\s+", text) is not None
+            re.search(
+                r"单选题|多选题|判断题|填空题|简答题",
+                text
+            )
+            or re.match(r"^\d+\.\s+", text)
         )
+
         if is_question:
             flush_question()
+
+            # 单独识别题型
+            question_type_match = re.search(
+                r"单选题|多选题|判断题|填空题|简答题",
+                text
+            )
+
+            question_type = (
+                TYPE_MAPPING.get(
+                    question_type_match.group(0),
+                    "unknown"
+                )
+                if question_type_match
+                else "unknown"
+            )
+
+            # 提取题干
+            question_text = question_match.group(2).strip()
+
+            question_text = re.sub(
+                r"^[（(][^）)]*[）)]\s*",
+                "",
+                question_text
+            )
+
             current_question = {
                 "id": int(question_match.group(1)),
-
-                #提取题型并转换为英文标识
-                "type":Type_MAPPING.get(
-                    question_match.group(2),
-                    "unknown"
-                ),
-                "question": question_match.group(3).strip(),
+                "type": question_type,
+                "question": question_text,
                 "options": [],
                 "answer": [],
+                "referenceAnswer": "",
+                "_reference_parts": []
             }
-            in_analysis = False
+
             continue
 
         if current_question is None:
             continue
 
-        if text.startswith("答案解析"):
-            in_analysis = True
-            continue
-        if in_analysis:
+        # 忽略作业要求
+        if text.startswith("要求：") or text.startswith("要求:"):
             continue
 
+        # 遇到正确答案
         if "正确答案" in text:
-            current_question["answer"] = get_correct_answer(
-                text, current_question["options"]
-            )
+            if current_question["type"] == "short":
+                collecting_reference = True
+
+                # 如果正确答案写在同一段，直接提取
+                match = re.search(r"正确答案\s*[:：]\s*(.*)", text)
+
+                if match and match.group(1).strip():
+                    current_question["_reference_parts"].append(
+                        match.group(1).strip()
+                    )
+            else:
+                current_question["answer"] = get_correct_answer(
+                    text,
+                    current_question["options"]
+                )
+
+            continue
+
+        # 遇到答案解析
+        if text.startswith("答案解析"):
+            if current_question["type"] == "short":
+                collecting_reference = True
+            else:
+                in_analysis = True
+
+            continue
+
+        # 简答题：收集参考答案
+        if current_question["type"] == "short":
+            if collecting_reference:
+                current_question["_reference_parts"].append(text)
+            else:
+                # 尚未进入答案区域，继续补充题干
+                current_question["question"] += text
+
+            continue
+
+        # 普通题目忽略答案解析
+        if in_analysis:
             continue
 
         if text.startswith("我的答案"):
             continue
 
+        # 提取选项
         option_match = OPTION_RE.match(text)
+
         if option_match:
             current_question["options"].append({
                 "key": option_match.group(1).upper(),
-                "text": option_match.group(2).strip(),
+                "text": option_match.group(2).strip()
             })
             continue
 
-        # Word may split a long question/option into consecutive paragraphs.
+        # 拼接被 Word 拆开的题干或选项
         if current_question["options"]:
             current_question["options"][-1]["text"] += text
         else:
             current_question["question"] += text
 
     flush_question()
+
     return assignments
+
+
 
 
 def validate(assignments):
     errors = []
+
     for assignment in assignments:
         seen_ids = set()
+
         for question in assignment["questions"]:
             qid = question["id"]
+
             if qid in seen_ids:
-                errors.append(f"{assignment['title']}：题号 {qid} 重复")
+                errors.append(
+                    f"{assignment['title']}：题号 {qid} 重复"
+                )
+
             seen_ids.add(qid)
+
             if question["type"] == "unknown":
                 errors.append(
-        f"{assignment['title']}：第 {qid} 题无法识别题型"
-                  )
-            if not question["question"]:
-                errors.append(f"{assignment['title']}：第 {qid} 题缺少题干")
-            if not question["options"]:
-                errors.append(f"{assignment['title']}：第 {qid} 题缺少选项")
-            if not question["answer"]:
-                errors.append(f"{assignment['title']}：第 {qid} 题没有识别到正确答案")
+                    f"{assignment['title']}：第 {qid} 题无法识别题型"
+                )
 
-            keys = {option["key"] for option in question["options"]}
+            if not question["question"]:
+                errors.append(
+                    f"{assignment['title']}：第 {qid} 题缺少题干"
+                )
+
+            # 简答题不需要选项和标准答案键
+            if question["type"] == "short":
+                continue
+
+            if not question["options"]:
+                errors.append(
+                    f"{assignment['title']}：第 {qid} 题缺少选项"
+                )
+
+            if not question["answer"]:
+                errors.append(
+                    f"{assignment['title']}：第 {qid} 题没有识别到正确答案"
+                )
+
+            keys = {
+                option["key"]
+                for option in question["options"]
+            }
+
             for answer in question["answer"]:
                 if answer not in keys:
                     errors.append(
                         f"{assignment['title']}：第 {qid} 题答案 {answer} 不在选项中"
                     )
+
     return errors
+
 
 
 def safe_filename(title):
@@ -185,7 +293,7 @@ def safe_filename(title):
 
 def main():
     source = Path(sys.argv[1]) if len(sys.argv) > 1 else Path("input") / "题库.docx"
-    output_dir = Path(sys.argv[2]) if len(sys.argv) > 2 else Path("output")
+    output_dir = Path(sys.argv[2]) if len(sys.argv) > 2 else Path(r"E:\VSCode\my_project\codex\banks")
 
     if not source.exists():
         raise SystemExit(f"找不到 Word 文件：{source}")

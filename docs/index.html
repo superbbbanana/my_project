@@ -16,6 +16,27 @@
         <button id="wrong-book-button" class="text-button" type="button">错题本 <span id="wrong-count">0</span></button>
         <button id="reset-button" class="text-button danger-button" type="button">重新开始</button>
       </div>
+      
+      <div class="bank-selector">
+        <label for="bank-select">选择大题库：</label>
+    
+        <select id="bank-select">
+            <option value="express">express</option>
+    
+            <option value="nodejs-basic">3_nodejs基础</option>
+    
+            <option value="software-project-management">软件项目管理</option>
+            <option value="test">测试</option>
+          </select>
+
+            <label for="chapter-select">选择章节：</label>
+            <select id="chapter-select">
+              <option value="data2">第1章</option>
+            </select>
+  
+    </div>
+
+
     </header>
 
     <section class="stats" aria-label="学习进度">
@@ -31,6 +52,14 @@
       <h1 id="question-text">正在载入题库…</h1>
       <p id="question-note" class="question-note" hidden></p>
       <div id="options" class="options" aria-label="选项"></div>
+      <!-- 简答题答案区域 -->
+    <div id="short-answer-area" class="short-answer-area" hidden>
+      <button id="show-answer-button" class="secondary-button" type="button">
+        显示答案
+      </button>
+
+      <div id="reference-answer" class="reference-answer" hidden></div>
+    </div>
       <div id="feedback" class="feedback" role="status" aria-live="assertive"></div>
     </section>
 
@@ -57,7 +86,15 @@
     </form>
   </dialog>
 
-  <script src="/word题库转换器/output/1_express框架.js"></script>
+  <script src="banks/1_express框架.js"></script>
+  <script src="banks/3_nodejs基础.js"></script>
+  <script src="banks/test.js"></script>
+
+  <script src="banks/软件项目管理/1.js"></script>
+  <script src="banks/软件项目管理/2.js"></script>
+
+
+  <script src="bank-config.js"></script>
   <script src="quiz-core.js"></script>
   <script src="app.js"></script>
 </body>

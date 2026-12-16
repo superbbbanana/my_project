@@ -1,14 +1,43 @@
 (function () {
   'use strict';
 
-  const QUESTIONS = Array.isArray(window.QUESTIONS) ? window.QUESTIONS : [];
-  const STORAGE_KEY = 'networkSecurityQuiz.progress.v1';
+  // 当前选中的题库
+let currentBank = 'express';
+
+// 当前题库的数据
+let QUESTIONS = window.QUESTION_BANKS?.[currentBank] || [];
+
+// 根据题库名称生成对应的存储 Key
+function getStorageKey(bankName) {
+  return bankName === 'express'
+      ? 'networkSecurityQuiz.progress.v1'
+      : `quiz.progress.${bankName}.v1`;
+}
+
+// 当前题库对应的进度存储 Key
+let STORAGE_KEY = getStorageKey(currentBank);
+
   const $ = (id) => document.getElementById(id);
   const el = {
-    total: $('total-count'), current: $('current-count'), answered: $('answered-count'), correct: $('correct-count'), accuracy: $('accuracy-count'),submitMulti: $('submit-multi-button'),
-    wrongCount: $('wrong-count'), question: $('question-text'), questionNote: $('question-note'), options: $('options'), feedback: $('feedback'),
+    total: $('total-count'), 
+    current: $('current-count'),
+    answered: $('answered-count'), 
+    correct: $('correct-count'), 
+    accuracy: $('accuracy-count'),
+    submitMulti: $('submit-multi-button'),
+    
+    wrongCount: $('wrong-count'), 
+    question: $('question-text'), 
+    questionNote: $('question-note'), 
+    options: $('options'), 
+
+    shortAnswerArea: $('short-answer-area'),
+    showAnswer: $('show-answer-button'),
+    referenceAnswer: $('reference-answer'),
+
+    feedback: $('feedback'),
     source: $('source-page'), mode: $('mode-label'), previous: $('previous-button'), next: $('next-button'), retry: $('retry-button'), removeWrong: $('remove-wrong-button'),
-    random: $('random-toggle'), wrongBook: $('wrong-book-button'), reset: $('reset-button'), dialog: $('reset-dialog'), confirmReset: $('confirm-reset'),
+    random: $('random-toggle'), wrongBook: $('wrong-book-button'), reset: $('reset-button'), dialog: $('reset-dialog'), confirmReset: $('confirm-reset'),bank: $('bank-select'),
   };
 
   function defaultState() { return { ...QuizCore.createInitialProgress(), currentId: QUESTIONS[0]?.id ?? null, mode: 'all', random: false, order: QUESTIONS.map((q) => q.id) }; }
@@ -24,6 +53,11 @@
   let state = loadState();
   //保存尚未提交的多选题答案
   let multiSelections={};
+  // 简答题参考答案是否显示
+  let answerVisible = false;
+
+  // 记录上一次渲染的题目 ID
+  let renderedQuestionId = null;
 
   function save() { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }
   function shuffledIds() { return QUESTIONS.map((q) => q.id).sort(() => Math.random() - .5); }
@@ -46,6 +80,15 @@
   function render() {
   const list = activeQuestions();
   const question = currentQuestion();
+
+   // 切换题目时，自动隐藏上一题的参考答案
+  const currentId = question ? String(question.id) : null;
+
+  if (currentId !== renderedQuestionId) {
+    answerVisible = false;
+    renderedQuestionId = currentId;
+  }
+
   const stats = QuizCore.calculateStats(state, QUESTIONS);
 
   // 更新统计信息
@@ -82,6 +125,11 @@
     el.questionNote.hidden = true;
     el.source.textContent = '';
     el.options.replaceChildren();
+
+    el.options.hidden = false;
+    el.shortAnswerArea.hidden = true;
+    el.referenceAnswer.hidden = true;
+
     el.feedback.textContent = '';
     el.retry.hidden = true;
     el.removeWrong.hidden = true;
@@ -104,8 +152,35 @@
       ? '此题为多选题，请选择所有正确答案后提交。'
       : '';
 
-  const record = state.answers[question.id];
-  const isMulti = question.type === 'multi';
+  // 判断当前题型
+const isMulti = question.type === 'multi';
+const isShort = question.type === 'short';
+
+// 简答题不读取答题记录，不参与答题反馈
+const record = isShort ? null : state.answers[question.id];
+
+// 简答题不显示选择题选项
+el.options.hidden = isShort;
+
+// 简答题专用区域
+el.shortAnswerArea.hidden = !isShort;
+
+if (isShort) {
+  // 更新按钮文字
+  el.showAnswer.textContent = answerVisible
+    ? '隐藏答案'
+    : '显示答案';
+
+  // 控制参考答案的显示状态
+  el.referenceAnswer.hidden = !answerVisible;
+
+  // 显示转换器生成的参考答案
+  el.referenceAnswer.textContent =
+    question.referenceAnswer || '暂无参考答案';
+} else {
+  // 非简答题清空参考答案显示状态
+  el.referenceAnswer.hidden = true;
+}
 
   // 获取当前题目的临时选择
   const selectedKeys = multiSelections[question.id] || [];
@@ -204,7 +279,11 @@
 function choose(selectedKeys) {
   const question = currentQuestion();
 
-  if (!question || state.answers[question.id]) return;
+  if (
+    !question ||
+    question.type === 'short' ||
+    state.answers[question.id]
+  ) return;
 
   state = {
     ...state,
@@ -243,11 +322,64 @@ function toggleMultiOption(key) {
   render();
 }
 
-  function move(delta) { const list = activeQuestions(); const index = list.findIndex((q) => String(q.id) === String(state.currentId)); const target = list[index + delta]; if (target) { state.currentId = target.id; save(); render(); } }
-  el.previous.addEventListener('click', () => move(-1)); el.next.addEventListener('click', () => move(1));
+  function move(delta) { const list = activeQuestions();
+   const index = list.findIndex((q) => String(q.id) === String(state.currentId)); const target = list[index + delta]; if (target) { state.currentId = target.id; save(); render(); } }
+  el.previous.addEventListener('click', () => move(-1)); 
+  // 简答题：切换参考答案的显示状态
+el.showAnswer.addEventListener('click', () => {
+  const question = currentQuestion();
+
+  if (!question || question.type !== 'short') return;
+
+  answerVisible = !answerVisible;
+  render();
+});
+
+  // 监听题库切换
+  el.bank.addEventListener('change', () => {
+
+  // 获取用户选择的题库名称
+  const bankName = el.bank.value;
+
+  // 获取对应的题库数据
+  const bank = window.QUESTION_BANKS?.[bankName];
+
+  // 检查题库是否存在
+  if (!Array.isArray(bank)) {
+      console.error('题库不存在：', bankName);
+      return;
+  }
+
+  // 更新当前题库名称
+  currentBank = bankName;
+
+  // 更新当前题目数组
+  QUESTIONS = bank;
+
+  // 切换对应的进度存储空间
+  STORAGE_KEY = getStorageKey(currentBank);
+
+  // 加载当前题库自己的答题进度
+  state = loadState();
+
+  // 清除尚未提交的多选答案
+  multiSelections = {};
+
+  // 重新渲染页面
+  render();
+  // 切换题库时重置简答题答案显示状态
+  answerVisible = false;
+  renderedQuestionId = null;
+  
+});
+  el.next.addEventListener('click', () => move(1));
   el.random.addEventListener('click', () => { state.random = !state.random; state.order = state.random ? shuffledIds() : QUESTIONS.map((q) => q.id); state.currentId = state.order[0] ?? null; state.mode = 'all'; save(); render(); });
   el.wrongBook.addEventListener('click', () => { state.mode = state.mode === 'wrong' ? 'all' : 'wrong'; state.currentId = activeQuestions()[0]?.id ?? null; save(); render(); });
-  el.retry.addEventListener('click', () => { const q = currentQuestion(); if (!q) return; state = { ...state, ...QuizCore.startRetry(state, q.id) }; save(); render(); });
+  el.retry.addEventListener('click', () => { 
+    const q = currentQuestion(); if (!q) return; 
+    state = { ...state, ...QuizCore.startRetry(state, q.id) };
+    delete multiSelections[q.id]; 
+    save(); render(); });
   el.removeWrong.addEventListener('click', () => { const q = currentQuestion(); if (!q) return; state = { ...state, ...QuizCore.removeFromWrongBook(state, q.id) }; state.currentId = activeQuestions()[0]?.id ?? null; save(); render(); });
   el.reset.addEventListener('click', () => el.dialog.showModal()); el.dialog.addEventListener('close', () => { if (el.dialog.returnValue === 'confirm') { localStorage.removeItem(STORAGE_KEY); state = defaultState(); save(); render(); } });
   document.addEventListener('keydown', (event) => { if (event.ctrlKey || event.metaKey || event.altKey || el.dialog.open) return; const key = event.key.toUpperCase(); const map = { '1':'A', '2':'B', '3':'C', '4':'D', A:'A', B:'B', C:'C', D:'D' }; if (map[key]) { event.preventDefault(); choose(map[key]); } });

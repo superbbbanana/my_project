@@ -12,3 +12,29 @@ dialog { width:min(440px, calc(100% - 32px)); border:0; border-radius:16px; box-
     background-color: #eff6ff;
     color: #1d4ed8;
   }
+
+/* 简答题答案区域 */
+.short-answer-area {
+  margin-top: 20px;
+}
+
+/* 简答题参考答案 */
+.reference-answer {
+  margin-top: 16px;
+  padding: 18px;
+  background: #f0f7f5;
+  border-left: 4px solid #267c70;
+  border-radius: 8px;
+
+  /* 保留参考答案中的换行 */
+  white-space: pre-wrap;
+
+  line-height: 1.8;
+  color: #23423e;
+  overflow-wrap: anywhere;
+}
+
+/* 确保 hidden 属性优先生效 */
+[hidden] {
+  display: none !important;
+}
