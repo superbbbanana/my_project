@@ -26,7 +26,16 @@ window.BANK_CONFIG = {
         }
       ]
     },
-    
+    'Linux': {
+      name: 'Linux',
+      chapters: [
+        {
+          key: 'linux-review',
+          name: '复习题'
+        },
+      
+      ]
+    },
 
   
     test: {
