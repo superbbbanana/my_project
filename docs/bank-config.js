@@ -13,15 +13,21 @@ window.BANK_CONFIG = {
       ]
     },
   
-    express: {
-      name: 'Express',
+    'Node': {
+      name: 'Node',
       chapters: [
         {
           key: 'express',
-          name: '默认题库'
+          name: '第1章'
+        },
+        {
+          key: 'nodejs-basic',
+          name: '第2章'
         }
       ]
     },
+    
+
   
     test: {
       name: '测试',

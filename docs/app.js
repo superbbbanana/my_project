@@ -1,8 +1,26 @@
 (function () {
   'use strict';
 
-  // 当前选中的题库
-let currentBank = 'express';
+// 获取大题库和章节选择框
+const bankSelect = document.getElementById('bank-select');
+const chapterSelect = document.getElementById('chapter-select');
+
+// 获取默认大题库
+const initialBank = bankSelect.value;
+const initialConfig = window.BANK_CONFIG[initialBank];
+
+// 初始化章节选项
+chapterSelect.innerHTML = '';
+
+initialConfig.chapters.forEach(chapter => {
+  const option = document.createElement('option');
+  option.value = chapter.key;
+  option.textContent = chapter.name;
+  chapterSelect.appendChild(option);
+});
+
+// 当前选中的题库（实际题库 key）
+let currentBank = chapterSelect.value;
 
 // 当前题库的数据
 let QUESTIONS = window.QUESTION_BANKS?.[currentBank] || [];
@@ -38,6 +56,7 @@ let STORAGE_KEY = getStorageKey(currentBank);
     feedback: $('feedback'),
     source: $('source-page'), mode: $('mode-label'), previous: $('previous-button'), next: $('next-button'), retry: $('retry-button'), removeWrong: $('remove-wrong-button'),
     random: $('random-toggle'), wrongBook: $('wrong-book-button'), reset: $('reset-button'), dialog: $('reset-dialog'), confirmReset: $('confirm-reset'),bank: $('bank-select'),
+    chapter: $('chapter-select'),
   };
 
   function defaultState() { return { ...QuizCore.createInitialProgress(), currentId: QUESTIONS[0]?.id ?? null, mode: 'all', random: false, order: QUESTIONS.map((q) => q.id) }; }
@@ -334,43 +353,69 @@ el.showAnswer.addEventListener('click', () => {
   answerVisible = !answerVisible;
   render();
 });
+// 切换实际题库
+function switchBank(bankName) {
 
-  // 监听题库切换
-  el.bank.addEventListener('change', () => {
-
-  // 获取用户选择的题库名称
-  const bankName = el.bank.value;
-
-  // 获取对应的题库数据
   const bank = window.QUESTION_BANKS?.[bankName];
 
-  // 检查题库是否存在
   if (!Array.isArray(bank)) {
-      console.error('题库不存在：', bankName);
-      return;
+    console.error('题库不存在：', bankName);
+    return;
   }
 
-  // 更新当前题库名称
   currentBank = bankName;
-
-  // 更新当前题目数组
   QUESTIONS = bank;
 
-  // 切换对应的进度存储空间
   STORAGE_KEY = getStorageKey(currentBank);
 
-  // 加载当前题库自己的答题进度
   state = loadState();
 
-  // 清除尚未提交的多选答案
   multiSelections = {};
 
-  // 重新渲染页面
-  render();
-  // 切换题库时重置简答题答案显示状态
   answerVisible = false;
   renderedQuestionId = null;
-  
+
+  render();
+}
+
+
+// 监听大题库切换
+el.bank.addEventListener('change', () => {
+
+  const bankName = el.bank.value;
+  const config = window.BANK_CONFIG[bankName];
+
+  if (!config) {
+    console.error('大题库配置不存在：', bankName);
+    return;
+  }
+
+  el.chapter.innerHTML = '';
+
+  config.chapters.forEach(chapter => {
+
+    const option = document.createElement('option');
+
+    option.value = chapter.key;
+    option.textContent = chapter.name;
+
+    el.chapter.appendChild(option);
+
+  });
+
+  // 自动加载第一个章节
+  if (config.chapters.length > 0) {
+    switchBank(config.chapters[0].key);
+  }
+
+});
+
+
+// 监听章节切换
+el.chapter.addEventListener('change', () => {
+
+  switchBank(el.chapter.value);
+
 });
   el.next.addEventListener('click', () => move(1));
   el.random.addEventListener('click', () => { state.random = !state.random; state.order = state.random ? shuffledIds() : QUESTIONS.map((q) => q.id); state.currentId = state.order[0] ?? null; state.mode = 'all'; save(); render(); });
