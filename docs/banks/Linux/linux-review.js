@@ -1024,161 +1024,221 @@ window.QUESTION_BANKS['linux-review'] = [
     "id": 40,
     "type": "judge",
     "question": "Linux 开源意味着源代码对外开放，但用户只可学习，不可修改源代码。",
-    "answer": [
-      "×"
-    ]
+    options: [
+      { key: "A", text: "正确" },
+      { key: "B", text: "错误" }
+    ],
+    answer: ["B"],
+    needsReview: false
   },
   {
     "id": 41,
     "type": "judge",
     "question": "Linux 只可以部署服务器，不可以作为个人桌面操作系统使用。",
-    "answer": [
-      "×"
-    ]
+    options: [
+      { key: "A", text: "正确" },
+      { key: "B", text: "错误" }
+    ],
+    answer: ["B"],
+    needsReview: false
   },
   {
     "id": 42,
     "type": "judge",
     "question": "Shell 是用户与 Linux 内核之间的交互接口。",
-    "answer": [
-      "√"
-    ]
+    options: [
+      { key: "A", text: "正确" },
+      { key: "B", text: "错误" }
+    ],
+    answer: ["A"],
+    needsReview: false
   },
   {
     "id": 43,
     "type": "judge",
     "question": "openEuler 属于国产 Linux 发行版本。",
-    "answer": [
-      "√"
-    ]
+    options: [
+      { key: "A", text: "正确" },
+      { key: "B", text: "错误" }
+    ],
+    answer: ["A"],
+    needsReview: false
   },
   {
     "id": 44,
     "type": "judge",
     "question": "Shell 不能直接操作硬件资源，必须调用内核完成硬件访问。",
-    "answer": [
-      "√"
-    ]
+    options: [
+      { key: "A", text: "正确" },
+      { key: "B", text: "错误" }
+    ],
+    answer: ["A"],
+    needsReview: false
   },
   {
     "id": 45,
     "type": "judge",
     "question": "Vim的底行模式可以执行保存、退出、查找和替换等操作。",
-    "answer": [
-      "√"
-    ]
+    options: [
+      { key: "A", text: "正确" },
+      { key: "B", text: "错误" }
+    ],
+    answer: ["A"],
+    needsReview: false
   },
   {
     "id": 46,
     "type": "judge",
     "question": "grep 命令用于检索文本中的匹配行，不能直接实现文件名查找。",
-    "answer": [
-      "×"
-    ]
+    options: [
+      { key: "A", text: "正确" },
+      { key: "B", text: "错误" }
+    ],
+    answer: ["B"],
+    needsReview: false
   },
   {
     "id": 47,
     "type": "judge",
     "question": "sed 命令不加 -i 参数时，修改结果只会输出到屏幕，不修改源文件。",
-    "answer": [
-      "√"
-    ]
+    options: [
+      { key: "A", text: "正确" },
+      { key: "B", text: "错误" }
+    ],
+    answer: ["A"],
+    needsReview: false
   },
   {
     "id": 48,
     "type": "judge",
     "question": "Vim 编辑器中，:wq 表示强制退出，不保存任何修改。",
-    "answer": [
-      "×"
-    ]
+    options: [
+      { key: "A", text: "正确" },
+      { key: "B", text: "错误" }
+    ],
+    answer: ["B"],
+    needsReview: false
   },
   {
     "id": 49,
     "type": "judge",
     "question": "在 Linux 中，文件和目录的 rwx 权限含义完全相同。",
-    "answer": [
-      "×"
-    ]
+    options: [
+      { key: "A", text: "正确" },
+      { key: "B", text: "错误" }
+    ],
+    answer: ["B"],
+    needsReview: false
   },
   {
     "id": 50,
     "type": "judge",
     "question": "Linux 系统中，root 超级管理员的 UID 等于 0。",
-    "answer": [
-      "√"
-    ]
+    options: [
+      { key: "A", text: "正确" },
+      { key: "B", text: "错误" }
+    ],
+    answer: ["A"],
+    needsReview: false
   },
   {
     "id": 51,
     "type": "judge",
     "question": "Telnet 采用明文传输，安全性低于 SSH 协议。",
-    "answer": [
-      "√"
-    ]
+    options: [
+      { key: "A", text: "正确" },
+      { key: "B", text: "错误" }
+    ],
+    answer: ["A"],
+    needsReview: false
   },
   {
     "id": 52,
     "type": "judge",
     "question": "Shell 脚本可以批量执行命令，实现运维自动化。",
-    "answer": [
-      "√"
-    ]
+    options: [
+      { key: "A", text: "正确" },
+      { key: "B", text: "错误" }
+    ],
+    answer: ["A"],
+    needsReview: false
   },
   {
     "id": 53,
     "type": "judge",
     "question": "Telnet 协议采用明文传输，安全性弱于 SSH 协议。",
-    "answer": [
-      "√"
-    ]
+    options: [
+      { key: "A", text: "正确" },
+      { key: "B", text: "错误" }
+    ],
+    answer: ["A"],
+    needsReview: false
   },
   {
     "id": 54,
     "type": "judge",
     "question": "Shell 脚本可以批量执行多条命令，常用于实现运维自动化。",
-    "answer": [
-      "√"
-    ]
+    options: [
+      { key: "A", text: "正确" },
+      { key: "B", text: "错误" }
+    ],
+    answer: ["A"],
+    needsReview: false
   },
   {
     "id": 55,
     "type": "judge",
     "question": "硬链接不能跨文件系统创建，而软链接可以跨文件系统。",
-    "answer": [
-      "√"
-    ]
+    options: [
+      { key: "A", text: "正确" },
+      { key: "B", text: "错误" }
+    ],
+    answer: ["A"],
+    needsReview: false
   },
   {
     "id": 56,
     "type": "judge",
     "question": "mount 命令用于实现文件系统的卸载操作。",
-    "answer": [
-      "×"
-    ]
+   options: [
+        { key: "A", text: "正确" },
+        { key: "B", text: "错误" }
+      ],
+      answer: ["B"],
+      needsReview: false
   },
   {
     "id": 57,
     "type": "judge",
     "question": "Linux 系统中，一个用户可以同时属于多个附加用户组。",
-    "answer": [
-      "√"
-    ]
+    options: [
+      { key: "A", text: "正确" },
+      { key: "B", text: "错误" }
+    ],
+    answer: ["A"],
+    needsReview: false
   },
   {
     "id": 58,
     "type": "judge",
     "question": "硬链接可以跨不同文件系统创建",
-    "answer": [
-      "×"
-    ]
+    options: [
+      { key: "A", text: "正确" },
+      { key: "B", text: "错误" }
+    ],
+    answer: ["B"],
+    needsReview: false
   },
   {
     "id": 59,
     "type": "judge",
     "question": "mount用于挂载磁盘分区，umount用于卸载文件系统",
-    "answer": [
-      "√"
-    ]
+    options: [
+      { key: "A", text: "正确" },
+      { key: "B", text: "错误" }
+    ],
+    answer: ["A"],
+    needsReview: false
   },
   {
     "id": 60,
