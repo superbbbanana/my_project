@@ -831,7 +831,7 @@ window.QUESTION_BANKS['linux-review'] = [
     ],
     "answer": [
       "B"
-    ],
+    ]
   },
   {
     "id": 33,
