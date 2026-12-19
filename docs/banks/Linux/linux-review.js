@@ -832,8 +832,6 @@ window.QUESTION_BANKS['linux-review'] = [
     "answer": [
       "B"
     ],
-    "needsReview": false,
-    "note": "原文注明该题存在题目瑕疵；保留原文标注答案，建议校对。"
   },
   {
     "id": 33,
