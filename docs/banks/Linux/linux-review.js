@@ -832,7 +832,7 @@ window.QUESTION_BANKS['linux-review'] = [
     "answer": [
       "B"
     ],
-    "needsReview": true,
+    "needsReview": false,
     "note": "原文注明该题存在题目瑕疵；保留原文标注答案，建议校对。"
   },
   {
@@ -1355,7 +1355,7 @@ window.QUESTION_BANKS['linux-review'] = [
     "id": 79,
     "type": "short",
     "question": "创建新用户 devuser，并同时自动生成用户目录",
-    "referenceAnswer": ""
+    "referenceAnswer": "useradd -m devuser"
   },
   {
     "id": 80,
