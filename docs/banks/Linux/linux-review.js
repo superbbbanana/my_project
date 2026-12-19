@@ -367,7 +367,7 @@ window.QUESTION_BANKS['linux-review'] = [
   },
   {
     "id": 15,
-    "type": "single",
+    "type": "multi",
     "question": "关于 Linux 用户和用户组，下列说法错误的是（ ）",
     "options": [
       {
@@ -387,10 +387,7 @@ window.QUESTION_BANKS['linux-review'] = [
         "text": "用户密码信息保存在 /etc/passwd 中"
       }
     ],
-    "answer": [
-      "C",
-      "D"
-    ],
+    "answer": ["C","D"],
     "needsReview": true,
     "note": "原文注明：C、D 均错误，单选题存在两个错误选项。"
   },
