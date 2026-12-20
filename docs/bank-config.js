@@ -3,12 +3,17 @@ window.BANK_CONFIG = {
       name: '软件项目管理',
       chapters: [
         {
-          key: 'data2',
-          name: '第1章'
+          key: 'data1',
+          name: '第1次作业—软件项目管理概述、项目立项和启动、项目整合管理'
         },
         {
-          key: 'data1',
-          name: '第2章'
+          key: 'data2',
+          name: '第2次作业-范围管理'
+        },
+        
+        {
+          key: 'data3',
+          name: '第三次作业进度管理'
         }
       ]
     },

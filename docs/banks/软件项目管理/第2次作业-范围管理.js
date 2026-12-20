@@ -1061,7 +1061,7 @@ window.QUESTION_BANKS['data2'] = [
       },
       {
         "key": "B",
-        "text": "错三. 简答题（共1题，2.2分）"
+        "text": "错"
       }
     ],
     "answer": [
