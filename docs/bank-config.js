@@ -14,7 +14,17 @@ window.BANK_CONFIG = {
         {
           key: 'data3',
           name: '第三次作业进度管理'
+        },
+        {
+          key:'data4',
+          name: '第5次作业—资源、沟通、风险、采购'
+        },
+        {
+          key:'data5',
+          name: '第4次作业——成本管理'
         }
+
+
       ]
     },
   
