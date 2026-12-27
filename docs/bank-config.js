@@ -1,4 +1,23 @@
-window.BANK_CONFIG = {
+window.BANK_CONFIG = {   
+   'Node': {
+      name: 'Node',
+      chapters: [
+        {
+          key: 'express',
+          name: '选择题'
+        },
+        {
+          key:'data7',
+          name:'判断题'
+        },
+        {
+          key: 'nodejs-basic',
+          name: '简答题'
+        },
+        
+      ]
+    },
+
     'software-project-management': {
       name: '软件项目管理',
       chapters: [
@@ -22,25 +41,18 @@ window.BANK_CONFIG = {
         {
           key:'data5',
           name: '第4次作业——成本管理'
-        }
+        },
+      {
+        key:'data6',
+        name:'6'
+      }
 
 
       ]
     },
   
-    'Node': {
-      name: 'Node',
-      chapters: [
-        {
-          key: 'express',
-          name: '第1章'
-        },
-        {
-          key: 'nodejs-basic',
-          name: '第2章'
-        }
-      ]
-    },
+
+
     'Linux': {
       name: 'Linux',
       chapters: [
