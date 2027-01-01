@@ -21,7 +21,7 @@
         <label for="bank-select">选择大题库：</label>
     
         <select id="bank-select">
-           
+          <option value="web">Web</option>
             <option value="Node">Node</option>
             <option value="software-project-management">软件项目管理</option>
             <option value="test">测试</option>
@@ -45,6 +45,30 @@
       <div><span>正确数</span><strong id="correct-count">0</strong></div>
       <div><span>正确率</span><strong id="accuracy-count">0%</strong></div>
     </section>
+    <!-- 糖果风学习进度条 -->
+<section class="game-progress">
+  <div class="progress-header">
+    <span>啦啦啦我们都是summer girl 今日刷题进度</span>
+    <strong id="progress-percent">0%</strong>
+  </div>
+
+  <div
+    class="progress-track"
+    role="progressbar"
+    aria-label="刷题完成进度"
+    aria-valuemin="0"
+    aria-valuemax="100"
+    aria-valuenow="0"
+    id="progress-bar"
+  >
+    <div class="progress-fill" id="progress-fill"></div>
+  </div>
+
+  <div class="progress-footer">
+    <span id="progress-text">已完成 0 / 0 题</span>
+    <span>✦ Keep Going! ✦</span>
+  </div>
+</section>
 
     <section class="question-panel" aria-live="polite">
       <div class="panel-meta"><span id="mode-label">顺序练习</span><span id="source-page"></span></div>
@@ -60,6 +84,13 @@
       <div id="reference-answer" class="reference-answer" hidden></div>
     </div>
       <div id="feedback" class="feedback" role="status" aria-live="assertive"></div>
+      <div class="bottom-celebration" aria-hidden="true">
+        <span>✦</span>
+        <span>✧</span>
+        <span>★</span>
+        <span>✦</span>
+        <span>✧</span>
+      </div>
     </section>
 
     <nav class="navigation" aria-label="题目导航">
@@ -85,6 +116,7 @@
     </form>
   </dialog>
 
+  <script src="banks/Web/1.js"></script>
   <script src="banks/Node/full_option.js"></script>
   <script src="banks/Node/判断题.js"></script>
   <script src="banks/Node/full_short.js"></script>

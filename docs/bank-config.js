@@ -1,4 +1,13 @@
 window.BANK_CONFIG = {   
+  'web':{
+    name:'web',
+    chapters:[
+      {
+        key:'dataX',
+        name:'web'
+      }
+    ]
+  },
    'Node': {
       name: 'Node',
       chapters: [

@@ -117,6 +117,27 @@ let STORAGE_KEY = getStorageKey(currentBank);
   el.accuracy.textContent = `${stats.accuracy}%`;
   el.wrongCount.textContent = state.wrongIds.length;
 
+  // 更新糖果风学习进度条
+const totalQuestions = QUESTIONS.length;
+const answeredQuestions = stats.answered;
+
+const progressPercent = totalQuestions > 0
+  ? Math.round(answeredQuestions / totalQuestions * 100)
+  : 0;
+
+const progressFill = document.getElementById('progress-fill');
+const progressPercentText = document.getElementById('progress-percent');
+const progressText = document.getElementById('progress-text');
+const progressBar = document.getElementById('progress-bar');
+
+progressFill.style.width = `${progressPercent}%`;
+progressPercentText.textContent = `${progressPercent}%`;
+
+progressText.textContent =
+  `已完成 ${answeredQuestions} / ${totalQuestions} 题`;
+
+progressBar.setAttribute('aria-valuenow', progressPercent);
+
   el.current.textContent = question
     ? `${Math.max(1, list.findIndex(q => String(q.id) === String(question.id)) + 1)} / ${list.length}`
     : `0 / ${list.length}`;
@@ -156,8 +177,49 @@ let STORAGE_KEY = getStorageKey(currentBank);
     return;
   }
 
-  // 显示题目
-  el.question.textContent = question.question;
+// 显示题目文字，并根据题型调整字体
+el.question.textContent = question.question;
+
+if (question.type === 'short') {
+  el.question.classList.add('short-question');
+} else {
+  el.question.classList.remove('short-question');
+}
+
+// 显示题目图片
+const oldImages = document.getElementById('question-images');
+
+if (oldImages) {
+    oldImages.remove();
+}
+
+if (Array.isArray(question.images) && question.images.length > 0) {
+
+    const imageContainer = document.createElement('div');
+
+    imageContainer.id = 'question-images';
+    imageContainer.className = 'question-images';
+
+    question.images.forEach(imagePath => {
+
+        const img = document.createElement('img');
+
+        img.src = imagePath;
+        img.alt = '题目配图';
+        img.loading = 'lazy';
+
+        // 图片加载失败时显示提示
+        img.onerror = () => {
+            img.alt = '图片加载失败：' + imagePath;
+            img.classList.add('image-error');
+        };
+
+        imageContainer.appendChild(img);
+
+    });
+
+    el.question.insertAdjacentElement('afterend', imageContainer);
+}
 
   el.source.textContent = question.sourcePage
     ? `PDF 第 ${question.sourcePage} 页`
@@ -177,6 +239,17 @@ const isShort = question.type === 'short';
 
 // 简答题不读取答题记录，不参与答题反馈
 const record = isShort ? null : state.answers[question.id];
+
+// 正确答题时触发星星庆祝动画
+const questionPanel = document.querySelector('.question-panel');
+
+const isCorrectAnswer =
+  record?.status === 'answered' && record?.isCorrect === true;
+
+questionPanel.classList.toggle(
+  'answer-celebration',
+  isCorrectAnswer
+);
 
 // 简答题不显示选择题选项
 el.options.hidden = isShort;
